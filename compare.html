@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Compare Sorting Algorithms</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Fira+Code&display=swap" rel="stylesheet">
+<style>
+    /* Specific fixes for the compare page layout */
+    .compare-main {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        flex-grow: 1;
+    }
+    .compare-wrap {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        gap: 24px;
+        width: 100%;
+        max-width: 1400px;
+        flex-grow: 1;
+    }
+    .panel {
+        flex: 1 1 45%;
+        max-width: 48%;
+        display: flex;
+        flex-direction: column;
+    }
+    .bars-mini {
+        flex-grow: 1;
+        height: 250px; /* ✅ fixed height to stop stretching */
+    }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="title">Compare Sorting Algorithms</div>
+  <nav class="nav">
+    <a href="landing.html" class="nav-link">Home</a>
+    <a href="algorithms.html" class="nav-link active">Algorithms</a>
+    <a href="datastructures.html" class="nav-link">Data Structures</a>
+  </nav>
+</header>
+<main class="main compare-main">
+  <div class="control-row">
+    <select id="algoA"></select>
+    <select id="algoB"></select>
+    <label>Size <input id="cmpSize" type="number" min="5" max="500" value="80"></label>
+    <button id="cmpGenerate">Generate New Array</button>
+    <button id="cmpRun">Run & Animate</button>
+    <button id="cmpStop">Stop</button>
+  </div>
+  <div class="compare-wrap">
+    <div class="panel" id="panelA">
+      <h3 id="titleA">Algo A</h3>
+      <div id="barsA" class="bars-mini"></div>
+      <div class="mini-stats">
+        <span>Steps: <span id="stepsA">0</span></span>
+        <span>Time (ms): <span id="timeA">0</span></span>
+      </div>
+    </div>
+    <div class="panel" id="panelB">
+      <h3 id="titleB">Algo B</h3>
+      <div id="barsB" class="bars-mini"></div>
+      <div class="mini-stats">
+        <span>Steps: <span id="stepsB">0</span></span>
+        <span>Time (ms): <span id="timeB">0</span></span>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="algorithms.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const algoASelect = document.getElementById('algoA');
+    const algoBSelect = document.getElementById('algoB');
+    const cmpSize = document.getElementById('cmpSize');
+    const cmpGenerate = document.getElementById('cmpGenerate');
+    const cmpRun = document.getElementById('cmpRun');
+    const cmpStop = document.getElementById('cmpStop');
+
+    let animationTimer = null;
+    let isAnimating = false;
+
+    const ALGS = [
+      {id:'bubble', name:'Bubble Sort'}, {id:'selection', name:'Selection Sort'},
+      {id:'insertion', name:'Insertion Sort'}, {id:'merge', name:'Merge Sort'},
+      {id:'quick', name:'Quick Sort'}, {id:'heap', name:'Heap Sort'},
+      {id:'shell', name:'Shell Sort'}
+    ];
+
+    ALGS.forEach(a=>{
+      const o1 = document.createElement('option'); o1.value=a.id; o1.textContent=a.name; algoASelect.appendChild(o1);
+      const o2 = document.createElement('option'); o2.value=a.id; o2.textContent=a.name; algoBSelect.appendChild(o2);
+    });
+    algoBSelect.selectedIndex = 4;
+
+    let cmpArray = [];
+    function generateCmpArray(){
+      stopAnimation();
+      const n = Math.max(5, Math.min(500, Number(cmpSize.value)));
+      cmpArray = Array.from({length:n}, ()=>Math.floor(Math.random()*300)+10);
+      renderBars(document.getElementById('barsA'), cmpArray);
+      renderBars(document.getElementById('barsB'), cmpArray);
+      document.getElementById('stepsA').textContent = 0;
+      document.getElementById('timeA').textContent = 0;
+      document.getElementById('stepsB').textContent = 0;
+      document.getElementById('timeB').textContent = 0;
+      document.getElementById('titleA').textContent = 'Algo A';
+      document.getElementById('titleB').textContent = 'Algo B';
+    }
+
+    function renderBars(container, arr){
+      container.innerHTML = '';
+      const h = container.clientHeight || 220;
+      const w = Math.max(1, Math.floor(container.clientWidth / arr.length));
+      const maxv = Math.max(...arr, 1);
+      arr.forEach(v=>{
+        const b = document.createElement('div');
+        b.style.width = w + 'px';
+        b.style.height = Math.round((v/maxv) * h) + 'px';
+        b.style.background = 'var(--accent)';
+        b.style.borderRadius = '2px 2px 0 0';
+        container.appendChild(b);
+      });
+    }
+
+    function stopAnimation() {
+        if (animationTimer) {
+            clearTimeout(animationTimer);
+            animationTimer = null;
+        }
+        isAnimating = false;
+        cmpRun.disabled = false;
+    }
+
+    cmpGenerate.addEventListener('click', generateCmpArray);
+    cmpStop.addEventListener('click', stopAnimation);
+
+    cmpRun.addEventListener('click', () => {
+      if (isAnimating) return;
+
+      stopAnimation();
+
+      const aId = algoASelect.value;
+      const bId = algoBSelect.value;
+      if (aId === bId) { alert('Please select two different algorithms.'); return; }
+      
+      isAnimating = true;
+      cmpRun.disabled = true;
+
+      const arrCopy = cmpArray.slice();
+      
+      const t0 = performance.now();
+      const actsA = algorithms.getActionsFor(aId, arrCopy.slice());
+      const t1 = performance.now();
+      const actsB = algorithms.getActionsFor(bId, arrCopy.slice());
+      const t2 = performance.now();
+
+      document.getElementById('titleA').textContent = ALGS.find(x=>x.id===aId).name;
+      document.getElementById('titleB').textContent = ALGS.find(x=>x.id===bId).name;
+      document.getElementById('stepsA').textContent = actsA.length;
+      document.getElementById('stepsB').textContent = actsB.length;
+      document.getElementById('timeA').textContent = (t1-t0).toFixed(2);
+      document.getElementById('timeB').textContent = (t2-t1).toFixed(2);
+
+      const maxLen = Math.max(actsA.length, actsB.length);
+      const finalA = actsA.length > 0 ? actsA[actsA.length-1].snapshot : arrCopy;
+      const finalB = actsB.length > 0 ? actsB[actsB.length-1].snapshot : arrCopy;
+
+      let i = 0;
+      function step(){
+        if (i < maxLen) {
+            renderBars(document.getElementById('barsA'), i < actsA.length ? actsA[i].snapshot : finalA);
+            renderBars(document.getElementById('barsB'), i < actsB.length ? actsB[i].snapshot : finalB);
+            i++;
+            animationTimer = setTimeout(step, 20);
+        } else {
+            stopAnimation();
+        }
+      }
+      step();
+    });
+
+    generateCmpArray();
+});
+</script>
+</body>
+</html>

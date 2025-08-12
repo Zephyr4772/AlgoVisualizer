@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tree Visualization</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="title">Binary Search Tree Visualization</div>
+  <nav class="nav">
+    <a href="landing.html" class="nav-link">Home</a>
+    <a href="algorithms.html" class="nav-link">Algorithms</a>
+    <a href="datastructures.html" class="nav-link active">Data Structures</a>
+  </nav>
+</header>
+<main class="main">
+  <section class="canvas-wrap">
+    <div class="ds-container" id="tree-container">
+        <svg width="100%" height="100%" id="tree-svg"></svg>
+    </div>
+    <aside class="explain-panel">
+      <h4>Controls</h4>
+      <div class="control-group" style="flex-direction: column; align-items: stretch;">
+        <input type="number" id="tree-value" placeholder="Enter a number">
+        <button id="insert-btn" style="margin-top: 10px;">Insert</button>
+        <button id="remove-btn" style="margin-top: 10px;">Remove</button>
+        <button id="search-btn" style="margin-top: 10px;">Search</button>
+      </div>
+      <hr style="margin:20px 0; border-color:var(--border-color)">
+      <h4>Information</h4>
+      <div id="info-panel" class="step-text-body">A Binary Search Tree keeps its keys in sorted order.</div>
+      <h4 style="margin-top:20px">In-Order Traversal</h4>
+      <div id="tree-state" class="codebox">[]</div>
+    </aside>
+  </section>
+</main>
+<script src="datastructures.js"></script>
+<script>
+    const tree = new BinarySearchTree();
+    const svg = document.getElementById('tree-svg');
+    const valueInput = document.getElementById('tree-value');
+    const insertBtn = document.getElementById('insert-btn');
+    const removeBtn = document.getElementById('remove-btn');
+    const searchBtn = document.getElementById('search-btn');
+    const infoPanel = document.getElementById('info-panel');
+    const statePanel = document.getElementById('tree-state');
+
+    function renderTree(highlightValue = null, highlightClass = 'highlight-peek') {
+        svg.innerHTML = '';
+        if (!tree.root) {
+             const container = document.getElementById('tree-container');
+             container.innerHTML = '<div class="ds-empty-text">Tree is empty</div><svg width="100%" height="100%" id="tree-svg"></svg>';
+             statePanel.textContent = '[]';
+             return;
+        }
+        
+        const nodes = [];
+        const connections = [];
+        const queue = [{ node: tree.root, x: svg.parentElement.clientWidth / 2, y: 50, level: 0 }];
+        const levelWidths = [svg.parentElement.clientWidth / 2];
+
+        while(queue.length > 0) {
+            const { node, x, y, level } = queue.shift();
+            node.x = x;
+            node.y = y;
+            nodes.push(node);
+
+            const nextLevelWidth = levelWidths[level] / 2.2;
+            
+            if (node.left) {
+                connections.push({ from: node, to: node.left });
+                queue.push({ node: node.left, x: x - nextLevelWidth, y: y + 80, level: level + 1 });
+            }
+            if (node.right) {
+                connections.push({ from: node, to: node.right });
+                queue.push({ node: node.right, x: x + nextLevelWidth, y: y + 80, level: level + 1 });
+            }
+            if (!levelWidths[level + 1]) {
+                levelWidths.push(nextLevelWidth);
+            }
+        }
+        
+        connections.forEach(conn => {
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', conn.from.x);
+            line.setAttribute('y1', conn.from.y);
+            line.setAttribute('x2', conn.to.x);
+            line.setAttribute('y2', conn.to.y);
+            line.setAttribute('stroke', 'var(--muted)');
+            svg.appendChild(line);
+        });
+
+        nodes.forEach(node => {
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
+            if (node.value === highlightValue) {
+                g.classList.add(highlightClass);
+            }
+
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('r', '25');
+            circle.setAttribute('fill', 'var(--accent)');
+            
+            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            text.textContent = node.value;
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('dy', '5');
+            text.setAttribute('fill', 'var(--bg)');
+            text.setAttribute('font-weight', '600');
+
+            g.appendChild(circle);
+            g.appendChild(text);
+            svg.appendChild(g);
+        });
+        
+        statePanel.textContent = JSON.stringify(tree.getSnapshot());
+    }
+
+    insertBtn.addEventListener('click', () => {
+        const value = parseInt(valueInput.value, 10);
+        if (!isNaN(value)) {
+            tree.insert(value);
+            infoPanel.textContent = `Inserted ${value}.`;
+            renderTree(value, 'highlight-push');
+            valueInput.value = '';
+        }
+    });
+
+    removeBtn.addEventListener('click', () => {
+        const value = parseInt(valueInput.value, 10);
+        if (!isNaN(value)) {
+            tree.remove(value);
+            infoPanel.textContent = `Removed ${value}.`;
+            renderTree();
+            valueInput.value = '';
+        }
+    });
+
+    searchBtn.addEventListener('click', () => {
+        const value = parseInt(valueInput.value, 10);
+        if (!isNaN(value)) {
+            const foundNode = tree.search(value);
+            if (foundNode) {
+                infoPanel.textContent = `Found node with value ${value}.`;
+                renderTree(value, 'highlight-peek');
+            } else {
+                infoPanel.textContent = `Node with value ${value} not found.`;
+                renderTree();
+            }
+            valueInput.value = '';
+        }
+    });
+    
+    // Initial render
+    [50, 30, 70, 20, 40, 60, 80].forEach(v => tree.insert(v));
+    renderTree();
+</script>
+</body>
+</html>

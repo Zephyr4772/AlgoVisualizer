@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sorting Visualizer — Learn Mode (Updated)</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Fira+Code&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="topbar">
+  <div class="title">Sorting — Learn Mode</div>
+  <nav class="nav">
+        <a href="landing.html" class="nav-link">Home</a>
+    <a href="index.html" class="nav-link">Visualizer</a>
+    <a href="learn.html" class="nav-link active">Learn</a>
+    <a href="compare.html" class="nav-link">Compare</a>
+  </nav>
+</header>
+
+<main class="main learn-main">
+  <section class="canvas-wrap">
+    <div class="learn-visuals">
+        <div id="learnInfo">
+            <div id="algoSwitcher" class="control-group"></div>
+            <div class="control-group">
+                <select id="presetSelect"></select>
+                <button id="presetBtn">Use preset</button>
+                <button id="randBtn">Random</button>
+            </div>
+            <div class="control-group">
+                <label>Speed <input id="learnSpeed" type="range" min="50" max="1000" value="300"></label>
+                <label>Size <input id="learnSize" type="number" min="3" max="40" value="7"></label>
+                <button id="lockLearn">🔓 Lock</button>
+            </div>
+        </div>
+        <div id="barsLearn" class="bars"></div>
+    </div>
+
+    <aside class="explain-panel">
+      <div>
+        <h4>Pseudocode</h4>
+        <pre id="pseudocodeBox" class="codebox"></pre>
+      </div>
+
+      <div style="margin-top:20px">
+        <h4>Step Explanation</h4>
+        <div id="stepText" class="step-text-body">No steps yet.</div>
+      </div>
+
+      <div style="margin-top:20px" class="control-group">
+        <button id="prevStep">Prev</button>
+        <button id="nextStep">Next</button>
+        <button id="autoPlay">Auto</button>
+        <button id="modalExplain">Explain (modal)</button>
+      </div>
+
+      <div style="margin-top:12px" class="small">
+        Step: <span id="learnStep">0</span> / <span id="learnTotal">0</span><br>
+        Comparisons: <span id="learnComp">0</span> &nbsp; Swaps: <span id="learnSwaps">0</span>
+      </div>
+
+      <hr style="margin:16px 0; border-color:var(--border-color)">
+
+      <div>
+        <h4>Custom array</h4>
+        <textarea id="customArrayText" placeholder='e.g. [5,3,2,8] or "5,3,2,8"' rows="3"></textarea>
+        <button id="useCustomArray" style="margin-top:8px">Use custom array</button>
+      </div>
+      <div style="margin-top:20px">
+        <p class="small" style="margin-top:6px;color:var(--muted)">Or paste JS that returns an array (advanced; runs in page). <strong>Use locally only.</strong></p>
+        <textarea id="customCode" placeholder="// return an array
+return [5,1,7,3];" rows="4"></textarea>
+        <button id="runCustomCode" style="margin-top:8px">Run code (advanced)</button>
+      </div>
+    </aside>
+
+  </section>
+</main>
+
+<div id="learnModal" style="display:none">
+  <div class="modal">
+    <div class="modalCard">
+      <div><strong class="closeBtn" id="closeLearnModal">✕</strong></div>
+      <h2 id="modalTitle">Explain</h2>
+      <div id="modalContent">
+        <p id="modalText">Details here</p>
+        <div id="modalDiagram"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="algorithms.js"></script>
+<script src="algorithms_learn.js"></script>
+<script>
+/* Learn Mode updated: custom array input and custom JS execution box + precise pseudocode tagging */
+
+const barsLearn = document.getElementById('barsLearn');
+const algoSwitcher = document.getElementById('algoSwitcher');
+const presetSelect = document.getElementById('presetSelect');
+const presetBtn = document.getElementById('presetBtn');
+const randBtn = document.getElementById('randBtn');
+const learnSize = document.getElementById('learnSize');
+const learnSpeed = document.getElementById('learnSpeed');
+const prevStepBtn = document.getElementById('prevStep');
+const nextStepBtn = document.getElementById('nextStep');
+const autoPlayBtn = document.getElementById('autoPlay');
+const modalExplainBtn = document.getElementById('modalExplain');
+const learnStepEl = document.getElementById('learnStep');
+const learnTotalEl = document.getElementById('learnTotal');
+const learnCompEl = document.getElementById('learnComp');
+const learnSwapsEl = document.getElementById('learnSwaps');
+const lockLearnBtn = document.getElementById('lockLearn');
+const pseudocodeBox = document.getElementById('pseudocodeBox');
+const stepText = document.getElementById('stepText');
+const learnModal = document.getElementById('learnModal');
+const closeLearnModal = document.getElementById('closeLearnModal');
+const modalTitle = document.getElementById('modalTitle');
+const modalText = document.getElementById('modalText');
+const modalDiagram = document.getElementById('modalDiagram');
+
+const customArrayText = document.getElementById('customArrayText');
+const useCustomArrayBtn = document.getElementById('useCustomArray');
+const customCode = document.getElementById('customCode');
+const runCustomCodeBtn = document.getElementById('runCustomCode');
+
+const ALGOS = ['bubble','selection','insertion','merge','quick','heap','shell'];
+let currentAlgo = 'bubble';
+let learnArray = [];
+let learnActions = [];
+let learnPos = 0;
+let autoplay = false;
+let autoplayTimer = null;
+let lockedLearn = false;
+let lockedLearnArray = null;
+
+function renderLearn(arr, active=[]){
+  barsLearn.innerHTML = '';
+  const gap = 4;
+  const w = Math.max(6, Math.floor((barsLearn.clientWidth - (arr.length-1)*gap) / arr.length));
+  for(let i=0;i<arr.length;i++){
+    const el = document.createElement('div');
+    el.className = 'bar' + (active.includes(i)? ' active':'');
+    el.style.width = w + 'px';
+    el.style.height = (arr[i]*2 + 20) + 'px'; // Adjusted height for better visuals in this container
+    barsLearn.appendChild(el);
+  }
+}
+
+function buildAlgoSwitcher(){
+  algoSwitcher.innerHTML = '';
+  ALGOS.forEach(id=>{
+    const b = document.createElement('button');
+    b.textContent = id.charAt(0).toUpperCase() + id.slice(1);
+    b.className = id===currentAlgo ? 'active' : '';
+    b.onclick = ()=>{
+      document.querySelectorAll('#algoSwitcher button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      loadAlgo(id);
+    };
+    algoSwitcher.appendChild(b);
+  });
+}
+
+function populatePresetSelect(){
+  presetSelect.innerHTML = '';
+  const list = learner.getPresets(currentAlgo);
+  list.forEach((arr, idx)=>{
+    const opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = `[${arr.join(', ')}]`;
+    presetSelect.appendChild(opt);
+  });
+}
+
+function generateLearnArray(){
+  const m = Math.max(3, Math.min(40, Number(learnSize.value) || 7));
+  learnArray = Array.from({length:m}, ()=> Math.floor(Math.random()*120)+20);
+}
+
+function loadAlgo(id){
+  currentAlgo = id;
+  // set pseudocode
+  const pseudo = learner.getPseudocode(id);
+  pseudocodeBox.textContent = pseudo.join('\n');
+  populatePresetSelect();
+  if(lockedLearn && lockedLearnArray) learnArray = lockedLearnArray.slice();
+  else generateLearnArray();
+  buildLearnActions();
+  learnPos = 0; showLearnStep(0);
+}
+
+presetBtn.addEventListener('click', ()=>{
+  const idx = Number(presetSelect.value || 0);
+  const arr = learner.getPresets(currentAlgo)[idx];
+  if(arr){ learnArray = arr.slice(); if(lockedLearn) lockedLearnArray = learnArray.slice(); buildLearnActions(); learnPos=0; showLearnStep(0); }
+});
+randBtn.addEventListener('click', ()=>{ if(!lockedLearn) {generateLearnArray(); if(lockedLearn) lockedLearnArray = learnArray.slice();} buildLearnActions(); learnPos=0; showLearnStep(0); });
+learnSize.addEventListener('change', ()=>{ if(!lockedLearn) generateLearnArray(); buildLearnActions(); learnPos=0; showLearnStep(0); });
+
+lockLearnBtn.addEventListener('click', ()=>{ lockedLearn = !lockedLearn; lockLearnBtn.textContent = lockedLearn ? '🔒 Locked' : '🔓 Lock'; if(lockedLearn) lockedLearnArray = learnArray.slice(); });
+
+function buildLearnActions(){
+  learnActions = algorithms.getActionsFor(currentAlgo, learnArray);
+  // use the explicit pseudocodeLine if present; otherwise prepare mapping heuristics
+  learner.preparePseudocodeMap(currentAlgo, learnActions);
+  learnStepEl.textContent = 0;
+  learnTotalEl.textContent = Math.max(learnActions.length-1,0);
+  learnCompEl.textContent = algorithms.lastComparisons || 0;
+  learnSwapsEl.textContent = algorithms.lastSwaps || 0;
+}
+
+function showLearnStep(i){
+  if(learnActions.length===0){ renderLearn(learnArray); stepText.innerText='No steps'; return; }
+  i = Math.max(0, Math.min(learnActions.length-1, i));
+  learnPos = i;
+  const action = learnActions[i];
+  renderLearn(action.snapshot, action.indices || []);
+  learnStepEl.textContent = i;
+  learnTotalEl.textContent = Math.max(learnActions.length-1,0);
+  learnCompEl.textContent = algorithms.lastComparisons || 0;
+  learnSwapsEl.textContent = algorithms.lastSwaps || 0;
+  const text = learner.describeAction(action, i);
+  stepText.innerText = text;
+  const lineIdx = learner.getPseudocodeLineForStep(i);
+  const pseudo = learner.getPseudocode(currentAlgo);
+  pseudocodeBox.innerHTML = pseudo.map((ln,idx)=> idx===lineIdx ? `<span style="background:#263238;padding:2px 6px;border-radius:3px">${ln}</span>` : ln).join('\n');
+}
+
+prevStepBtn.addEventListener('click', ()=>{ if(learnPos>0) showLearnStep(learnPos-1); });
+nextStepBtn.addEventListener('click', ()=>{ if(learnPos<learnActions.length-1) showLearnStep(learnPos+1); });
+
+autoPlayBtn.addEventListener('click', ()=>{
+  autoplay = !autoplay; autoPlayBtn.textContent = autoplay ? 'Stop' : 'Auto';
+  if(autoplay) autoPlayLoop(); else { clearTimeout(autoplayTimer); autoplayTimer=null; }
+});
+
+function autoPlayLoop(){
+  const delay = Math.max(50, 1051 - Number(learnSpeed.value));
+  if(learnPos < learnActions.length-1){
+    showLearnStep(learnPos+1);
+    autoplayTimer = setTimeout(autoPlayLoop, delay);
+  } else { autoplay=false; autoPlayBtn.textContent='Auto'; }
+}
+
+modalExplainBtn.addEventListener('click', ()=>{
+  const action = learnActions[learnPos] || { snapshot: learnArray };
+  modalTitle.textContent = `Step ${learnPos}`;
+  modalText.innerHTML = `<strong>${learner.describeAction(action, learnPos)}</strong><br><br>Detailed: step ${learnPos} demonstrates the algorithm's inner behavior.`;
+  if(currentAlgo === 'heap'){ const svg = learner.heapTreeSVGFromArray(action.snapshot || learnArray, action.indices || []); modalDiagram.innerHTML = svg; }
+  else modalDiagram.innerHTML = '';
+  learnModal.style.display = 'block';
+});
+closeLearnModal.addEventListener('click', ()=> learnModal.style.display='none');
+learnModal.addEventListener('click', e=>{ if(e.target===learnModal) learnModal.style.display='none'; });
+
+useCustomArrayBtn.addEventListener('click', ()=>{
+  const txt = customArrayText.value;
+  const parsed = learner.parseArrayText(txt);
+  if(parsed && parsed.length>0){
+    learnArray = parsed.slice();
+    if(lockedLearn) lockedLearnArray = learnArray.slice();
+    buildLearnActions(); learnPos=0; showLearnStep(0);
+  } else alert('Could not parse array. Use JSON style [1,2,3] or comma-separated numbers.');
+});
+
+// Advanced: run user JS to produce an array
+runCustomCodeBtn.addEventListener('click', ()=>{
+  const code = customCode.value;
+  if(!code.trim()){ alert('Paste code that returns an array, e.g. return [1,2,3];'); return; }
+  // WARNING: executes user-provided JS in page. Local only.
+  try{
+    const fn = new Function(code);
+    const result = fn();
+    if(Array.isArray(result) && result.every(x=>typeof x === 'number')) {
+      learnArray = result.slice();
+      if(lockedLearn) lockedLearnArray = learnArray.slice();
+      buildLearnActions(); learnPos=0; showLearnStep(0);
+    } else alert('Your code must return an array of numbers. Example: return [5,3,2];');
+  }catch(e){
+    alert('Error executing code: ' + e.message);
+  }
+});
+
+// init UI
+buildAlgoSwitcher();
+loadAlgo('bubble');
+
+</script>
+</body>
+</html>

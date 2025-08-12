@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sorting Visualizer — Fast</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Fira+Code&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="topbar">
+  <div class="title">Sorting Visualizer</div>
+  <nav class="nav">
+    <a href="landing.html" class="nav-link">Home</a>
+    <a href="algorithms.html" class="nav-link active">Algorithms</a>
+    <a href="compare.html" class="nav-link">Compare</a>
+    <a href="learn.html" class="nav-link">Learn</a>
+  </nav>
+</header>
+<main class="main main-visualizer">
+  <section class="canvas-wrap visualizer-canvas">
+    <div id="infoCard" class="info-card">
+      <h3 id="infoName">Bubble Sort</h3>
+      <p id="infoRank">Efficiency: Low (O(n²))</p>
+      <p id="infoHow">How: Repeatedly swaps adjacent out-of-order items.</p>
+      <p id="infoUse">Uses: Teaching, tiny lists.</p>
+    </div>
+    <div id="bars" class="bars" aria-hidden="true"></div>
+  </section>
+</main>
+<footer class="controls">
+  <div class="algo-row" id="algoRow"></div>
+  <div class="control-group">
+    <label>Size <input id="size" type="number" min="5" max="300" value="60"></label>
+    <label>Speed <input id="speed" type="range" min="1" max="500" value="140"></label>
+  </div>
+  <div class="control-group">
+    <button id="generate">Generate</button>
+    <button id="play">Play</button>
+  </div>
+  <div class="stats">
+    Steps: <span id="stepCount">0</span> &nbsp; Comparisons: <span id="compCount">0</span>
+  </div>
+</footer>
+<script src="algorithms.js"></script>
+<script>
+const barsEl = document.getElementById('bars');
+const algoRow = document.getElementById('algoRow');
+const sizeInput = document.getElementById('size');
+const speedInput = document.getElementById('speed');
+const generateBtn = document.getElementById('generate');
+const playBtn = document.getElementById('play');
+const stepCountEl = document.getElementById('stepCount');
+const compCountEl = document.getElementById('compCount');
+const infoName = document.getElementById('infoName');
+const infoRank = document.getElementById('infoRank');
+const infoHow = document.getElementById('infoHow');
+const infoUse = document.getElementById('infoUse');
+
+let baseArray = [];
+let actions = [];
+let pos = 0;
+let playing = false;
+let rafId = null;
+let lastTick = 0;
+let currentAlgo = 'bubble';
+
+const ALGS = [
+  { name: 'Bubble Sort', id: 'bubble' }, { name: 'Selection Sort', id: 'selection' },
+  { name: 'Insertion Sort', id: 'insertion' }, { name: 'Merge Sort', id: 'merge' },
+  { name: 'Quick Sort', id: 'quick' }, { name: 'Heap Sort', id: 'heap' },
+  { name: 'Shell Sort', id: 'shell' },
+];
+
+ALGS.forEach((a,i)=>{
+  const btn = document.createElement('button');
+  btn.className = 'algoBtn' + (i===0 ? ' active' : '');
+  btn.textContent = a.name;
+  btn.dataset.algo = a.id;
+  btn.onclick = ()=> selectAlgo(a.id, a.name, btn);
+  algoRow.appendChild(btn);
+});
+
+function generateArray(n){
+  n = Math.max(5, Math.min(300, Math.floor(n||60)));
+  baseArray = Array.from({length:n}, ()=> Math.floor(Math.random()*400)+10);
+}
+
+function renderArray(arr, active=[]){
+  barsEl.innerHTML = '';
+  const gap=2;
+  const w = Math.max(1, Math.floor((barsEl.clientWidth - (arr.length-1)*gap) / arr.length));
+  for(let i=0;i<arr.length;i++){
+    const b = document.createElement('div');
+    b.className = 'bar' + (active.includes(i)? ' active':'' );
+    b.style.width = w + 'px';
+    b.style.height = arr[i] + 'px';
+    barsEl.appendChild(b);
+  }
+}
+
+function selectAlgo(id,name,btn){
+  currentAlgo = id;
+  document.querySelectorAll('.algoBtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  updateInfoCard();
+  generateArray(sizeInput.value);
+  buildActions();
+  showStep(0);
+}
+
+function updateInfoCard(){
+  const infoMap = {
+    bubble: {rank:'Low (O(n²))', how:'Repeatedly swaps adjacent out-of-order items.', uses:'Teaching, tiny lists.'},
+    selection: {rank:'Low (O(n²))', how:'Selects minimum each pass and moves it to front.', uses:'Small lists.'},
+    insertion: {rank:'Low-Medium (O(n²))', how:'Inserts each element into the sorted left side.', uses:'Nearly-sorted arrays.'},
+    merge: {rank:'High (O(n log n))', how:'Divide & conquer: sort halves then merge.', uses:'Large stable sorts.'},
+    quick: {rank:'High (avg O(n log n))', how:'Partition around pivot and recurse.', uses:'General purpose.'},
+    heap: {rank:'High (O(n log n))', how:'Heapify then extract max repeatedly.', uses:'In-place sort.'},
+    shell: {rank:'Medium (depends)', how:'Gapped insertion sort.', uses:'Improved insertion sort.'},
+  };
+  const info = infoMap[currentAlgo] || infoMap['bubble'];
+  infoName.textContent = ALGS.find(a => a.id === currentAlgo).name;
+  infoRank.textContent = 'Efficiency: ' + info.rank;
+  infoHow.textContent = 'How: ' + info.how;
+  infoUse.textContent = 'Uses: ' + info.uses;
+}
+
+function buildActions(){
+  actions = algorithms.getActionsFor(currentAlgo, baseArray);
+  pos = 0;
+  stepCountEl.textContent = `0 / ${Math.max(actions.length-1,0)}`;
+  compCountEl.textContent = algorithms.lastComparisons || 0;
+}
+
+function showStep(i){
+  if(actions.length===0){ renderArray(baseArray); return; }
+  pos = Math.max(0, Math.min(actions.length-1, i));
+  const a = actions[pos];
+  renderArray(a.snapshot, a.indices || []);
+  stepCountEl.textContent = `${pos} / ${Math.max(actions.length-1,0)}`;
+}
+
+function playLoop(ts){
+  const speed = Math.max(1, Number(speedInput.value));
+  const delay = Math.max(5, 501 - speed);
+  if(!lastTick) lastTick = ts;
+  if(ts - lastTick >= delay){
+    if(pos < actions.length-1){ showStep(++pos); lastTick = ts; }
+    else { pause(); }
+  }
+  if(playing) rafId = requestAnimationFrame(playLoop);
+}
+
+function play(){
+  if(actions.length<=1 || playing) return;
+  playing=true;
+  playBtn.textContent = "Pause";
+  rafId = requestAnimationFrame(playLoop);
+}
+function pause(){
+  playing=false;
+  playBtn.textContent = "Play";
+  if(rafId){ cancelAnimationFrame(rafId); rafId=null; lastTick=0; }
+}
+
+generateBtn.addEventListener('click', ()=>{ generateArray(sizeInput.value); buildActions(); showStep(0); });
+sizeInput.addEventListener('change', ()=>{ generateArray(sizeInput.value); buildActions(); showStep(0); });
+playBtn.addEventListener('click', () => playing ? pause() : play());
+
+// Initial setup
+generateArray(sizeInput.value);
+buildActions();
+showStep(0);
+updateInfoCard();
+</script>
+</body>
+</html>

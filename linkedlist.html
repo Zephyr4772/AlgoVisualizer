@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Linked List Visualization</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="title">Singly Linked List Visualization</div>
+  <nav class="nav">
+    <a href="landing.html" class="nav-link">Home</a>
+    <a href="algorithms.html" class="nav-link">Algorithms</a>
+    <a href="datastructures.html" class="nav-link active">Data Structures</a>
+  </nav>
+</header>
+<main class="main">
+  <section class="canvas-wrap">
+    <div class="ds-container" id="ll-container"></div>
+    <aside class="explain-panel">
+      <h4>Controls</h4>
+      <div class="control-group" style="flex-direction: column; align-items: stretch;">
+        <input type="text" id="ll-value" placeholder="Enter a value">
+        <input type="number" id="ll-index" placeholder="Index (for Insert/Remove)" style="margin-top: 10px;">
+        <button id="append-btn" style="margin-top: 10px;">Append</button>
+        <button id="insert-btn" style="margin-top: 10px;">Insert At Index</button>
+        <button id="remove-btn" style="margin-top: 10px;">Remove by Value</button>
+        <button id="search-btn" style="margin-top: 10px;">Search by Value</button>
+      </div>
+      <hr style="margin:20px 0; border-color:var(--border-color)">
+      <h4>Information</h4>
+      <div id="info-panel" class="step-text-body">This is a Singly Linked List. Each node points to the next, but not backward. Other types like Doubly Linked Lists also exist.</div>
+      <h4 style="margin-top:20px">List State</h4>
+      <div id="ll-state" class="codebox">[]</div>
+    </aside>
+  </section>
+</main>
+<script src="datastructures.js"></script>
+<script>
+    const list = new LinkedList();
+    const container = document.getElementById('ll-container');
+    const valueInput = document.getElementById('ll-value');
+    const indexInput = document.getElementById('ll-index');
+    const appendBtn = document.getElementById('append-btn');
+    const insertBtn = document.getElementById('insert-btn');
+    const removeBtn = document.getElementById('remove-btn');
+    const searchBtn = document.getElementById('search-btn');
+    const infoPanel = document.getElementById('info-panel');
+    const statePanel = document.getElementById('ll-state');
+    let isAnimating = false;
+
+    function renderList(highlightIndex = -1) {
+        container.innerHTML = '';
+        let current = list.head;
+        let index = 0;
+        if (!current) {
+            container.innerHTML = '<div class="ds-empty-text">List is empty</div>';
+        }
+        while (current) {
+            const nodeWrapper = document.createElement('div');
+            nodeWrapper.className = 'll-node-wrapper';
+            nodeWrapper.style.left = `${index * 140 + 20}px`;
+
+            const node = document.createElement('div');
+            node.className = 'ds-node ll-node';
+            node.textContent = current.value;
+            node.dataset.value = current.value;
+            node.dataset.index = index;
+
+            if (index === 0) {
+                const headLabel = document.createElement('span');
+                headLabel.className = 'ds-label';
+                headLabel.textContent = 'HEAD';
+                node.appendChild(headLabel);
+            }
+            
+            if (index === highlightIndex) {
+                node.classList.add('highlight-peek');
+            }
+
+            nodeWrapper.appendChild(node);
+
+            if (current.next) {
+                const arrow = document.createElement('div');
+                arrow.className = 'll-arrow';
+                nodeWrapper.appendChild(arrow);
+            }
+            container.appendChild(nodeWrapper);
+            current = current.next;
+            index++;
+        }
+        statePanel.textContent = JSON.stringify(list.getSnapshot());
+    }
+
+    appendBtn.addEventListener('click', () => {
+        if (isAnimating || !valueInput.value) return;
+        const value = valueInput.value;
+        list.append(value);
+        infoPanel.textContent = `Appended "${value}".`;
+        valueInput.value = '';
+        renderList(list.size - 1);
+    });
+
+    insertBtn.addEventListener('click', () => {
+        if (isAnimating || !valueInput.value || !indexInput.value) return;
+        const value = valueInput.value;
+        const index = parseInt(indexInput.value, 10);
+        if (isNaN(index) || index < 0 || index > list.size) {
+            infoPanel.textContent = `Invalid index. Must be between 0 and ${list.size}.`;
+            return;
+        }
+        list.insertAt(value, index);
+        infoPanel.textContent = `Inserted "${value}" at index ${index}.`;
+        valueInput.value = '';
+        indexInput.value = '';
+        renderList(index);
+    });
+
+    removeBtn.addEventListener('click', () => {
+        if (isAnimating || !valueInput.value) return;
+        const valueToRemove = valueInput.value;
+        const success = list.remove(valueToRemove);
+        if (success) {
+            infoPanel.textContent = `Removed first instance of "${valueToRemove}".`;
+            renderList();
+        } else {
+            infoPanel.textContent = `Value "${valueToRemove}" not found.`;
+        }
+        valueInput.value = '';
+    });
+
+    searchBtn.addEventListener('click', () => {
+        if (isAnimating || !valueInput.value) return;
+        const valueToFind = valueInput.value;
+        const index = list.search(valueToFind);
+        if (index !== -1) {
+            infoPanel.textContent = `Found "${valueToFind}" at index ${index}.`;
+            renderList(index);
+        } else {
+            infoPanel.textContent = `Value "${valueToFind}" not found.`;
+            renderList();
+        }
+        valueInput.value = '';
+    });
+
+    renderList();
+</script>
+</body>
+</html>

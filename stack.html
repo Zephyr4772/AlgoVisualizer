@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Stack Visualization</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="title">Stack Visualization</div>
+  <nav class="nav">
+    <a href="landing.html" class="nav-link">Home</a>
+    <a href="algorithms.html" class="nav-link">Algorithms</a>
+    <a href="datastructures.html" class="nav-link active">Data Structures</a>
+  </nav>
+</header>
+<main class="main">
+  <section class="canvas-wrap">
+    <div class="ds-container" id="stack-container"></div>
+    <aside class="explain-panel">
+      <h4>Controls</h4>
+      <div class="control-group" style="flex-direction: column; align-items: stretch;">
+        <input type="text" id="stack-value" placeholder="Enter a value">
+        <button id="push-btn" style="margin-top: 10px;">Push</button>
+        <button id="pop-btn" style="margin-top: 10px;">Pop</button>
+        <button id="peek-btn" style="margin-top: 10px;">Peek</button>
+      </div>
+      <hr style="margin:20px 0; border-color:var(--border-color)">
+      <h4>Information</h4>
+      <div id="info-panel" class="step-text-body">A Stack is a LIFO (Last-In, First-Out) structure. The last element added is the first one to be removed.</div>
+      <h4 style="margin-top:20px">Stack State</h4>
+      <div id="stack-state" class="codebox">[]</div>
+    </aside>
+  </section>
+</main>
+<script src="datastructures.js"></script>
+<script>
+    const stack = new Stack();
+    const container = document.getElementById('stack-container');
+    const valueInput = document.getElementById('stack-value');
+    const pushBtn = document.getElementById('push-btn');
+    const popBtn = document.getElementById('pop-btn');
+    const peekBtn = document.getElementById('peek-btn');
+    const infoPanel = document.getElementById('info-panel');
+    const statePanel = document.getElementById('stack-state');
+    let isAnimating = false;
+
+    function renderStack() {
+        container.innerHTML = '';
+        const elements = stack.getSnapshot();
+        if (elements.length === 0) {
+            container.innerHTML = '<div class="ds-empty-text">Stack is empty</div>';
+        } else {
+            elements.slice().reverse().forEach((value, index) => {
+                const node = document.createElement('div');
+                node.className = 'ds-node stack-node';
+                node.textContent = value;
+                node.style.bottom = `${index * 60 + 20}px`;
+                if (index === 0) {
+                    const topLabel = document.createElement('span');
+                    topLabel.className = 'ds-label';
+                    topLabel.textContent = 'TOP';
+                    node.appendChild(topLabel);
+                }
+                container.appendChild(node);
+            });
+        }
+        statePanel.textContent = JSON.stringify(elements);
+    }
+
+    pushBtn.addEventListener('click', () => {
+        if (isAnimating || !valueInput.value) return;
+        const value = valueInput.value;
+        stack.push(value);
+        infoPanel.textContent = `Pushed "${value}".`;
+        valueInput.value = '';
+        renderStack();
+        const pushedNode = container.querySelector('.stack-node:last-child');
+        if(pushedNode) pushedNode.classList.add('highlight-push');
+    });
+
+    popBtn.addEventListener('click', () => {
+        if (isAnimating || stack.isEmpty()) {
+            infoPanel.textContent = 'Cannot pop from an empty stack.';
+            return;
+        }
+        isAnimating = true;
+        const poppedNode = container.querySelector('.stack-node:last-child');
+        if (poppedNode) {
+            const value = stack.peek();
+            infoPanel.textContent = `Popping "${value}"...`;
+            poppedNode.classList.add('highlight-pop');
+            setTimeout(() => {
+                stack.pop();
+                renderStack();
+                infoPanel.textContent = `Popped "${value}".`;
+                isAnimating = false;
+            }, 500);
+        } else {
+            isAnimating = false;
+        }
+    });
+    
+    peekBtn.addEventListener('click', () => {
+        if(stack.isEmpty()) {
+            infoPanel.textContent = 'Stack is empty. Nothing to peek.';
+            return;
+        }
+        const topNode = container.querySelector('.stack-node:last-child');
+        if(topNode) {
+            infoPanel.textContent = `Top element is "${stack.peek()}".`;
+            topNode.classList.add('highlight-peek');
+            setTimeout(() => {
+                topNode.classList.remove('highlight-peek');
+            }, 1000);
+        }
+    });
+
+    renderStack();
+</script>
+</body>
+</html>

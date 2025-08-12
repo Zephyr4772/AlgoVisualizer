@@ -1,0 +1,98 @@
+Interactive Algorithm & Data Structure Visualizer
+This project is a web-based, interactive educational tool designed to help users visualize and understand the inner workings of common sorting algorithms and fundamental data structures. The entire application is built with vanilla HTML, CSS, and JavaScript, making it lightweight, accessible, and easy to run without any complex setup.
+
+🎯 Project Goals
+The primary goal of this visualizer is to demystify abstract computer science concepts by providing a clear, hands-on, and interactive learning experience. It aims to:
+
+Bridge the Gap: Connect theoretical knowledge of algorithms and data structures with practical, visual understanding.
+
+Enable Comparison: Allow users to directly compare the performance and behavior of different algorithms on the same data.
+
+Provide a Sandbox: Offer an interactive environment where users can freely experiment with data structures by adding, removing, and searching for elements.
+
+✨ Features
+The visualizer is split into two main sections: Sorting Algorithms and Data Structures.
+
+📊 Sorting Algorithms
+This section provides a comprehensive environment to explore sorting algorithms.
+
+Visualizer (index.html): Watch classic sorting algorithms animate in real-time. You can control the data size and animation speed to see how they perform under different conditions.
+
+Learn Mode (learn.html): Get a step-by-step, interactive breakdown of how each algorithm operates, complete with synchronized pseudocode that highlights the current operation.
+
+Compare Mode (compare.html): Run two different sorting algorithms side-by-side on the same dataset to directly compare their efficiency, step count, and performance.
+
+Algorithms Implemented:
+
+Bubble Sort
+
+Selection Sort
+
+Insertion Sort
+
+Merge Sort
+
+Quick Sort
+
+Heap Sort
+
+Shell Sort
+
+🏗️ Data Structures
+This section offers hands-on interaction with fundamental data structures.
+
+Stack (stack.html): A Last-In, First-Out (LIFO) visualizer. Supports push, pop, and peek operations.
+
+Queue (queue.html): A First-In, First-Out (FIFO) visualizer. Supports enqueue, dequeue, and front operations.
+
+Singly Linked List (linkedlist.html): Visualize a list where each node points to the next. Supports append, insert at index, remove by value, and search.
+
+Doubly Linked List (doubly-linkedlist.html): An advanced list where nodes point both forward and backward. Supports append and remove by value.
+
+Binary Search Tree (tree.html): A hierarchical structure that keeps its elements sorted. Supports insert, remove, and search.
+
+🚀 How to Use
+There is no complex setup required. To run the project, simply follow these steps:
+
+Make sure all the project files (.html, .css, .js) are in the same directory.
+
+Open the landing.html file in any modern web browser.
+
+From the landing page, navigate to the desired section (Algorithms or Data Structures) to begin exploring.
+
+Note for Developers: If you are modifying the code, it's recommended to serve the files using a local server (like the Live Server extension in VS Code) to avoid potential browser restrictions with local file access.
+
+📁 File Structure
+landing.html: The main entry point of the application.
+
+algorithms.html: The hub page for the sorting algorithms section.
+
+datastructures.html: The hub page for the data structures section.
+
+index.html, learn.html, compare.html: The three modes for the algorithm visualizer.
+
+stack.html, queue.html, linkedlist.html, doubly-linkedlist.html, tree.html: The individual visualizers for each data structure.
+
+style.css: Contains all the styling for the entire project.
+
+algorithms.js: The core JavaScript logic for generating the steps of each sorting algorithm.
+
+algorithms_learn.js: Helper functions for the "Learn Mode" page.
+
+datastructures.js: Contains the JavaScript classes and methods for all the implemented data structures.
+
+🛠️ Technologies Used
+HTML5
+
+CSS3 (including Flexbox and Grid for layout)
+
+Vanilla JavaScript (ES6+)
+
+🔮 Future Improvements
+This project has a lot of room for growth. Some potential future enhancements include:
+
+Additional Data Structures: Implementing more complex structures like Graphs, Heaps, or Hash Tables.
+
+More Algorithms: Adding pathfinding algorithms (like Dijkstra's or A*) or other types of sorting algorithms.
+
+Code Display: Showing the actual JavaScript code for the operations being performed in the data structure visualizers.

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Queue Visualization</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="title">Queue Visualization</div>
+  <nav class="nav">
+    <a href="landing.html" class="nav-link">Home</a>
+    <a href="algorithms.html" class="nav-link">Algorithms</a>
+    <a href="datastructures.html" class="nav-link active">Data Structures</a>
+  </nav>
+</header>
+<main class="main">
+  <section class="canvas-wrap">
+    <div class="ds-container" id="queue-container"></div>
+    <aside class="explain-panel">
+      <h4>Controls</h4>
+      <div class="control-group" style="flex-direction: column; align-items: stretch;">
+        <input type="text" id="queue-value" placeholder="Enter a value">
+        <button id="enqueue-btn" style="margin-top: 10px;">Enqueue</button>
+        <button id="dequeue-btn" style="margin-top: 10px;">Dequeue</button>
+        <button id="front-btn" style="margin-top: 10px;">Front</button>
+      </div>
+      <hr style="margin:20px 0; border-color:var(--border-color)">
+      <h4>Information</h4>
+      <div id="info-panel" class="step-text-body">A Queue is a FIFO (First-In, First-Out) structure.</div>
+      <h4 style="margin-top:20px">Queue State</h4>
+      <div id="queue-state" class="codebox">[]</div>
+    </aside>
+  </section>
+</main>
+<script src="datastructures.js"></script>
+<script>
+    const queue = new Queue();
+    const container = document.getElementById('queue-container');
+    const valueInput = document.getElementById('queue-value');
+    const enqueueBtn = document.getElementById('enqueue-btn');
+    const dequeueBtn = document.getElementById('dequeue-btn');
+    const frontBtn = document.getElementById('front-btn');
+    const infoPanel = document.getElementById('info-panel');
+    const statePanel = document.getElementById('queue-state');
+    let isAnimating = false;
+
+    function renderQueue(highlightLast = false) {
+        container.innerHTML = '';
+        const elements = queue.getSnapshot();
+        if (elements.length === 0) {
+            container.innerHTML = '<div class="ds-empty-text">Queue is empty</div>';
+        } else {
+            elements.forEach((value, index) => {
+                const node = document.createElement('div');
+                node.className = 'ds-node queue-node';
+                node.textContent = value;
+                node.style.left = `${index * 110 + 20}px`;
+                 if (index === 0) {
+                    const frontLabel = document.createElement('span');
+                    frontLabel.className = 'ds-label';
+                    frontLabel.textContent = 'FRONT';
+                    node.appendChild(frontLabel);
+                }
+                if (highlightLast && index === elements.length - 1) {
+                    node.classList.add('highlight-push');
+                }
+                container.appendChild(node);
+            });
+        }
+        statePanel.textContent = JSON.stringify(elements);
+    }
+
+    enqueueBtn.addEventListener('click', () => {
+        if (isAnimating || !valueInput.value) return;
+        const value = valueInput.value;
+        queue.enqueue(value);
+        infoPanel.textContent = `Enqueued "${value}".`;
+        valueInput.value = '';
+        renderQueue(true);
+    });
+
+    dequeueBtn.addEventListener('click', () => {
+        if (isAnimating || queue.isEmpty()) {
+            infoPanel.textContent = 'Cannot dequeue from an empty queue.';
+            return;
+        }
+        isAnimating = true;
+        const firstNode = container.querySelector('.queue-node');
+        if (firstNode) {
+            const value = queue.front();
+            infoPanel.textContent = `Dequeuing "${value}"...`;
+            firstNode.classList.add('highlight-pop');
+            
+            setTimeout(() => {
+                queue.dequeue();
+                renderQueue();
+                infoPanel.textContent = `Dequeued "${value}".`;
+                isAnimating = false;
+            }, 500);
+        } else {
+            isAnimating = false;
+        }
+    });
+
+    frontBtn.addEventListener('click', () => {
+        if(queue.isEmpty()) {
+            infoPanel.textContent = 'Queue is empty. Nothing at the front.';
+            return;
+        }
+        const firstNode = container.querySelector('.queue-node');
+        if(firstNode) {
+            infoPanel.textContent = `Front element is "${queue.front()}".`;
+            firstNode.classList.add('highlight-peek');
+            setTimeout(() => {
+                firstNode.classList.remove('highlight-peek');
+            }, 1000);
+        }
+    });
+
+    renderQueue();
+</script>
+</body>
+</html>
